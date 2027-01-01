@@ -1,0 +1,78 @@
+name: Build AIVANTA Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      live_url:
+        description: 'Published AIVANTA HTTPS URL (needed so Gemini AI chat replies work in the APK)'
+        required: false
+        default: ''
+  push:
+    branches:
+      - main
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install project dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Configure live backend URL (optional)
+        env:
+          INPUT_URL: ${{ github.event.inputs.live_url }}
+          REPO_URL: ${{ vars.AIVANTA_SERVER_URL }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+            const url = (process.env.INPUT_URL || process.env.REPO_URL || '').trim();
+            if (url && url.startsWith('https://')) {
+              cfg.server = { ...(cfg.server || {}), url, cleartext: false };
+              console.log('Configured APK server.url:', url);
+            } else {
+              console.log('No live HTTPS URL provided; bundling local dist/ only.');
+            }
+            fs.writeFileSync('capacitor.config.json', JSON.stringify(cfg, null, 2));
+          "
+
+      - name: Install Capacitor Android tooling
+        run: npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Add and sync Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload AIVANTA APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIVANTA-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30

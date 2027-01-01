@@ -1,0 +1,12 @@
+{
+  "appId": "com.aivanta.chat",
+  "appName": "AIVANTA",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#ffffff"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

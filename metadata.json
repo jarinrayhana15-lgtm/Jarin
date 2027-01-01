@@ -1,0 +1,6 @@
+{
+  "name": "AIVANTA",
+  "description": "A clean, mobile-first AI chatbot with Bengali and English support, powered by Gemini AI and synced chat history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
